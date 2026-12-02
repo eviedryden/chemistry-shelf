@@ -48,6 +48,13 @@ RANK_JOKES = {
     "Oxygen": "Breathtaking! Every other reader needs you to keep going.",
     "Gold": "Au-some! You are the most precious element on the shelf.",
 }
+# The steps shown on the home page and on the help page (added after user testing)
+HELP_STEPS = [
+    "1. Add a Book: enter a chemistry textbook's title, author, page count, and topic.",
+    "2. Open a book from your shelf and log the pages you read.",
+    "3. Watch your rank climb the periodic table as your total pages grow.",
+    "4. Visit Recommendations for topic ideas based on what you have read.",
+]
 # topic -> list of (next topic to read, reason)
 RELATED_TOPICS = {
     "General Chemistry": [
@@ -229,10 +236,6 @@ def pages_to_next_rank(total_pages_read: int) -> int:
     Returns:
         int: Pages still needed, or 0 if the reader is already at the top rank.
     '''
-    # ADVANCED TECHNIQUE: tuple unpacking. Each item in RANK_THRESHOLDS is a pair
-    # like ("Hydrogen", 100). "for _, highest_pages in ..." splits the pair into two
-    # names in one step. "_" is a throwaway name for the rank name, which this
-    # function does not need, so only highest_pages is used.
     for _, highest_pages in RANK_THRESHOLDS:
         if total_pages_read <= highest_pages:
             return highest_pages + 1 - total_pages_read
@@ -321,9 +324,6 @@ def find_book(books: list[Book], title: str) -> Book | None:
     Returns:
         Book | None: The matching book, or None if it is not on the shelf.
     '''
-    # ADVANCED TECHNIQUE: "Book | None" is a union type. The "|" means "or", so this
-    # function returns either a Book or None. It is needed because a title that is
-    # not on the shelf has no Book to give back. Callers check "is None" before use.
     for book in books:
         if book.title == title:
             return book
@@ -424,24 +424,26 @@ def ignore_inputs(*inputs: str) -> None:
 @route
 def index(state: State) -> Page:
     '''
-    Starting page: shows rank, status message, and every book on the shelf.
+    Starting page: explains the site, then shows rank, status message, and every book.
 
     Args:
         state (State): The website state.
     Returns:
         Page: The shelf page.
     '''
-    # ADVANCED TECHNIQUE: "Any" (imported from typing) means "any type is allowed".
-    # Page content mixes different kinds of values (Header, Text, Button, TextBox),
-    # so "list[Any]" tells Python this list can hold all of them while we build it.
     content: list[Any] = [
         Header("Welcome to the Chemistry Shelf", 1),
-        Text(f"Current rank: {state.rank}"),
+        Text("Track the chemistry textbooks you read, earn an element rank for every page, "
+             "and get ideas for what to read next."),
+        Header("How it works", 2),
     ]
+    for step in HELP_STEPS:
+        content.append(Text(step))
+    content.append(Text(f"Current rank: {state.rank}"))
     if state.message != "":
         content.append(Text(state.message))
     if len(state.books) == 0:
-        content.append(Text("Empty shelf. Add your first chemistry textbook!"))
+        content.append(Text("Your shelf is empty. Press Add a Book below to start!"))
     else:
         for book in state.books:
             content.append(HorizontalRule())
@@ -449,9 +451,37 @@ def index(state: State) -> Page:
             content.append(Text(progress_bar(book.pages_read, book.total_pages)))
             content.append(Button("Open", book_page, {"title": book.title}))
     content.append(HorizontalRule())
+    content.append(Header("Where to go", 2))
+    content.append(Text("Add a Book: put a new textbook on your shelf."))
     content.append(Button("Add a Book", add_book_page))
+    content.append(Text("Rank Ladder: see your element rank and how far away the next one is."))
     content.append(Button("Rank Ladder", rank_page))
+    content.append(Text("Recommendations: get topic ideas based on what you have read."))
     content.append(Button("Recommendations", recommend_page))
+    content.append(Text("Not sure what to do? Read the full guide."))
+    content.append(Button("How It Works", help_page))
+    return Page(state, content)
+
+
+@route
+def help_page(state: State) -> Page:
+    '''
+    Explain what the site does, every page, and the rank system.
+
+    Args:
+        state (State): The website state.
+    Returns:
+        Page: The help page.
+    '''
+    content: list[Any] = [
+        Header("How It Works", 1),
+        Text("The Chemistry Shelf is a reading tracker for chemistry textbooks. Any chemistry "
+             "textbook works: pick the topic that fits it best."),
+    ]
+    for step in HELP_STEPS:
+        content.append(Text(step))
+    content.append(Text("Ranks: Hydrogen 0-100 pages, Helium 101-200, Carbon 201-400, Oxygen 401-2000, Gold 2001+."))
+    content.append(Button("Back to Shelf", index))
     return Page(state, content)
 
 
@@ -467,12 +497,14 @@ def add_book_page(state: State) -> Page:
     '''
     return Page(state, [
         Header("Add a Book!", 1),
+        Text("Add any chemistry textbook you are reading. The title, author, and total pages are required "
+             "(pages: a whole number from 1 to 3000). Pick the topic that fits best. Notes are optional."),
         Text(state.message),
-        "Title", TextBox("title", ""),
-        "Author", TextBox("author", ""),
-        "Total pages", TextBox("total_pages", ""),
-        "Topic", SelectBox("topic", TOPICS, TOPICS[0]),
-        "Notes", TextArea("notes", ""),
+        "Title (required)", TextBox("title", ""),
+        "Author (required)", TextBox("author", ""),
+        "Total pages (required, 1-3000)", TextBox("total_pages", ""),
+        "Topic (pick the closest one)", SelectBox("topic", TOPICS, TOPICS[0]),
+        "Notes (optional)", TextArea("notes", ""),
         Button("Save Book", save_book),
         Button("Cancel", cancel_add_book),
     ])
@@ -494,9 +526,6 @@ def book_page(state: State, title: str) -> Page:
         state.message = "That book is not on your shelf."
         return index(state)
     pages_left = book.total_pages - book.pages_read
-    # ADVANCED TECHNIQUE: "Any" (imported from typing) means "any type is allowed".
-    # Page content mixes different kinds of values (Header, Text, Button, TextBox),
-    # so "list[Any]" tells Python this list can hold all of them while we build it.
     content: list[Any] = [
         Header(book.title, 1),
         Text(f"Author: {book.author}"),
@@ -509,7 +538,9 @@ def book_page(state: State, title: str) -> Page:
         content.append(Text("Finished! Reaction complete."))
     if state.message != "":
         content.append(Text(state.message))
-    content.append(Text("How many pages did you just read?"))
+    content.append(Header("Log your reading", 2))
+    content.append(Text("Type how many NEW pages you just read in the box, then press Log Pages. "
+                        "Your rank updates automatically."))
     content.append(TextBox("pages_text", ""))
     content.append(Button("Log Pages", log_pages, {"title": book.title}))
     content.append(Button("Remove Book", remove_book, {"title": book.title}))
@@ -534,12 +565,15 @@ def rank_page(state: State) -> Page:
         next_line = f"Pages to the next rank: {to_next}"
     return Page(state, [
         Header("Rank Ladder", 1),
+        Text("Your rank goes up as you log more pages in any of your books."),
         Text(f"Your rank: {state.rank}"),
         Text(RANK_JOKES[state.rank]),
         Text(f"Total pages read: {state.total_pages_read}"),
         Text(next_line),
         Text("Hydrogen 0-100, Helium 101-200, Carbon 201-400, Oxygen 401-2000, Gold 2001+"),
-        Button("Recommendations", recommend_page),
+        Text("Next step: find out what to read next based on your books."),
+        Button("See My Recommendations", recommend_page),
+        Text("Or go back to your shelf to log more pages."),
         Button("Back to Shelf", index),
     ])
 
@@ -558,10 +592,11 @@ def recommend_page(state: State) -> Page:
     base_topic = state.favorite_topic
     if base_topic == "":
         base_topic = most_read
-    # ADVANCED TECHNIQUE: "Any" (imported from typing) means "any type is allowed".
-    # Page content mixes different kinds of values (Header, Text, Button, TextBox),
-    # so "list[Any]" tells Python this list can hold all of them while we build it.
-    content: list[Any] = [Header("Recommendations", 1)]
+    content: list[Any] = [
+        Header("Recommendations", 1),
+        Text("This page suggests what to read next. It uses your favorite topic, or the topic "
+             "you have read the most if you have not picked a favorite."),
+    ]
     if state.favorite_topic == "":
         content.append(Text("Favorite topic: not chosen yet"))
     else:
@@ -752,47 +787,51 @@ def set_favorite_topic(state: State, topic: str) -> Page:
 
 # index
 assert_equal(index(fresh_state()).state, fresh_state())
-assert_equal(len(index(fresh_state()).content), 7)
-assert_equal(len(index(with_message(fresh_state(), "Hello")).content), 8)
-assert_equal(len(index(state_with_book(10)).content), 10)
+assert_equal(len(index(fresh_state()).content), 19)
+assert_equal(len(index(with_message(fresh_state(), "Hello")).content), 20)
+assert_equal(len(index(state_with_book(10)).content), 22)
+
+# help_page
+assert_equal(help_page(fresh_state()).state, fresh_state())
+assert_equal(len(help_page(fresh_state()).content), 8)
 
 # add_book_page
 assert_equal(add_book_page(fresh_state()).state, fresh_state())
-assert_equal(len(add_book_page(fresh_state()).content), 14)
+assert_equal(len(add_book_page(fresh_state()).content), 15)
 
 # book_page
 assert_equal(book_page(state_with_book(10), "Chem 101").state, state_with_book(10))
-assert_equal(len(book_page(state_with_book(10), "Chem 101").content), 11)
-assert_equal(len(book_page(state_with_book(300), "Chem 101").content), 12)
+assert_equal(len(book_page(state_with_book(10), "Chem 101").content), 12)
+assert_equal(len(book_page(state_with_book(300), "Chem 101").content), 13)
 assert_equal(book_page(state_with_book(10), "Missing").state,
              with_message(state_with_book(10), "That book is not on your shelf."))
-assert_equal(len(book_page(state_with_book(10), "Missing").content), 11)
+assert_equal(len(book_page(state_with_book(10), "Missing").content), 23)
 
 # rank_page
 assert_equal(rank_page(fresh_state()).state, fresh_state())
-assert_equal(len(rank_page(fresh_state()).content), 8)
+assert_equal(len(rank_page(fresh_state()).content), 11)
 assert_equal(rank_page(State([], 5000, "Gold", "", "")).state, State([], 5000, "Gold", "", ""))
-assert_equal(len(rank_page(State([], 5000, "Gold", "", "")).content), 8)
+assert_equal(len(rank_page(State([], 5000, "Gold", "", "")).content), 11)
 
 # recommend_page
 assert_equal(recommend_page(fresh_state()).state, fresh_state())
-assert_equal(len(recommend_page(fresh_state()).content), 10)
-assert_equal(len(recommend_page(State([], 0, "Hydrogen", "Biochemistry", "")).content), 11)
-assert_equal(len(recommend_page(state_with_book(10)).content), 11)
+assert_equal(len(recommend_page(fresh_state()).content), 11)
+assert_equal(len(recommend_page(State([], 0, "Hydrogen", "Biochemistry", "")).content), 12)
+assert_equal(len(recommend_page(state_with_book(10)).content), 12)
 
 # back_to_shelf
 assert_equal(back_to_shelf(with_message(state_with_book(10), "old message"), "12", "Biochemistry").state,
              state_with_book(10))
-assert_equal(len(back_to_shelf(fresh_state(), "", "").content), 7)
+assert_equal(len(back_to_shelf(fresh_state(), "", "").content), 19)
 
 # cancel_add_book
 assert_equal(cancel_add_book(with_message(fresh_state(), "old message"), "Title", "Author", "5",
                              "Biochemistry", "notes").state, fresh_state())
-assert_equal(len(cancel_add_book(fresh_state()).content), 7)
+assert_equal(len(cancel_add_book(fresh_state()).content), 19)
 
 # open_add_book
 assert_equal(open_add_book(with_message(fresh_state(), "old message"), "Biochemistry").state, fresh_state())
-assert_equal(len(open_add_book(fresh_state()).content), 14)
+assert_equal(len(open_add_book(fresh_state()).content), 15)
 
 # save_book
 assert_equal(save_book(fresh_state(), " Chem 101 ", " Smith ", "General Chemistry", "300", "notes").state,
@@ -825,7 +864,7 @@ assert_equal(log_pages(state_with_book(150), "Chem 101", "150").state,
              with_message(state_with_book(300), "Finished! You completed this book."))
 assert_equal(log_pages(state_with_book(150), "Missing", "5").state,
              with_message(state_with_book(150), "That book is not on your shelf."))
-assert_equal(len(log_pages(state_with_book(0), "Chem 101", "10").content), 12)
+assert_equal(len(log_pages(state_with_book(0), "Chem 101", "10").content), 13)
 
 # remove_book
 assert_equal(remove_book(state_with_book(250), "Missing", "").state, state_with_book(250))
@@ -836,9 +875,8 @@ assert_equal(remove_book(state_with_book(250), "Chem 101", "12").state,
 assert_equal(set_favorite_topic(fresh_state(), "Biochemistry").state,
              State([], 0, "Hydrogen", "Biochemistry", "Favorite topic set to Biochemistry."))
 assert_equal(set_favorite_topic(fresh_state(), "Organic Chemistry").state.favorite_topic, "Organic Chemistry")
-assert_equal(len(set_favorite_topic(fresh_state(), "Biochemistry").content), 11)
+assert_equal(len(set_favorite_topic(fresh_state(), "Biochemistry").content), 12)
 
 
 if __name__ == "__main__":
     start_server(State([], 0, "Hydrogen", "", ""))
-
