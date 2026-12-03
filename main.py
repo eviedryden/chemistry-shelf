@@ -16,7 +16,7 @@ set_site_information(
     description="Track chemistry textbooks, earn element ranks, and get topic recommendations.",
     sources=["Official Drafter documentation: https://drafter-edu.github.io/drafter/"],
     planning=["CS1 Final Project 0_ Pick a Problem.pdf", "CS1 Final Project 1_ Design.pdf", "Drafter book tracker website - Claude.pdf",
-"Project requirements code check - Claude.pdf", "CS1 Final Project 4_ Update.pdf", "CS1 Final Project 3_ Feedback.pdf"],
+"Project requirements code check - Claude.pdf", "CS1 Final Project 4_ Update.pdf", "CS1 Final Project 3_ Feedback.pdf", "README.md THIS HAD MY VIDEO LINK"],
     links=["https://github.com/eviedryden/chemistry-shelf", "https://drive.google.com/file/d/1X5l4HhnfNEY8JfJfD6IgBJM6-rN37D1J/view?usp=sharing"],
 )
 set_website_title("The Chemistry Shelf")
