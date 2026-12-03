@@ -15,7 +15,8 @@ set_site_information(
     author="Evie Dryden",
     description="Track chemistry textbooks, earn element ranks, and get topic recommendations.",
     sources=["Official Drafter documentation: https://drafter-edu.github.io/drafter/"],
-    planning=["CS1 Final Project 0_ Pick a Problem.pdf", "CS1 Final Project 1_ Design.pdf"],
+    planning=["CS1 Final Project 0_ Pick a Problem.pdf", "CS1 Final Project 1_ Design.pdf", "Drafter book tracker website - Claude.pdf",
+"Project requirements code check - Claude.pdf"],
     links=["https://github.com/eviedryden/chemistry-shelf"],
 )
 set_website_title("The Chemistry Shelf")
